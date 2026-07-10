@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "product": {
+      "title": "Product",
+      "description": "A product whose availability is monitored via its source URL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier"
+        },
+        "productName": {
+          "type": "string",
+          "description": "The name of the product in Um Rouh store"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "The original URL to monitor"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "out_of_stock", "checking", "error"],
+          "description": "Monitoring status"
+        },
+        "lastChecked": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last time the link was checked"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Time the product was added"
+        },
+        "customKeywords": {
+          "type": "string",
+          "description": "Comma-separated custom words to indicate out of stock"
+        }
+      },
+      "required": ["id", "productName", "sourceUrl", "status"]
+    },
+    "alert": {
+      "title": "Alert",
+      "description": "A history log of status changes or issues detected for monitored products.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier"
+        },
+        "productId": {
+          "type": "string",
+          "description": "ID of the related product"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Name of the product"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "URL of the product"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of alert (e.g., out_of_stock, error)"
+        },
+        "message": {
+          "type": "string",
+          "description": "Detailed alert description"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Time the alert was recorded"
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the notification has been dismissed/read"
+        }
+      },
+      "required": ["id", "productId", "productName", "type", "message", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "product",
+      "description": "Collection of monitored products"
+    },
+    "/alerts/{alertId}": {
+      "schema": "alert",
+      "description": "Collection of system alerts and stock warnings"
+    }
+  }
+}

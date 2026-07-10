@@ -1,0 +1,6 @@
+{
+  "name": "أداة تتبع المنتجات لمتجر أم روح",
+  "description": "تطبيق ويب لتتبع تواجد المنتجات من الروابط الأصلية لمتجر أم روح وتنبيه صاحبة المتجر عند حذف المنتجات أو انتهاء كميتها بالصوت والإشعارات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
