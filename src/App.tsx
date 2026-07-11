@@ -19,7 +19,10 @@ import {
   Activity,
   Cpu,
   ShieldCheck,
-  Download
+  Download,
+  Search,
+  X,
+  ArrowRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { initializeApp } from "firebase/app";
@@ -76,6 +79,8 @@ export default function App() {
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [notificationsGranted, setNotificationsGranted] = useState(false);
   const [filter, setFilter] = useState<"all" | "available" | "out_of_stock" | "error">("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isUnavailablePageOpen, setIsUnavailablePageOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkingAll, setCheckingAll] = useState(false);
   const [checkingItemId, setCheckingItemId] = useState<string | null>(null);
@@ -673,8 +678,16 @@ export default function App() {
   const unreadAlertsCount = alerts.filter(a => !a.read).length;
 
   const filteredProducts = products.filter(p => {
-    if (filter === "all") return true;
-    return p.status === filter;
+    // 1. Filter by status
+    if (filter !== "all" && p.status !== filter) return false;
+    
+    // 2. Filter by search term (name, customKeywords, or sourceUrl)
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase();
+    const matchesName = p.productName?.toLowerCase().includes(term);
+    const matchesKeywords = p.customKeywords?.toLowerCase().includes(term);
+    const matchesUrl = p.sourceUrl?.toLowerCase().includes(term);
+    return matchesName || matchesKeywords || matchesUrl;
   });
 
   return (
@@ -913,12 +926,19 @@ export default function App() {
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           </div>
 
-          <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-2xl flex items-center justify-between">
+          <div 
+            onClick={() => setIsUnavailablePageOpen(true)}
+            className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-2xl flex items-center justify-between cursor-pointer hover:bg-rose-950/20 hover:border-rose-500/30 transition-all duration-300 group"
+            title="اضغط لفتح صفحة مستقلة بكافة التفاصيل والروابط للأصناف غير المتوفرة"
+          >
             <div>
-              <span className="text-slate-400 text-xs">نفدت / محذوفة</span>
+              <span className="text-slate-400 text-xs group-hover:text-rose-300 transition-colors flex items-center gap-1">
+                <span>نفدت / محذوفة</span>
+                <span className="text-[9px] bg-rose-500/15 text-rose-300 px-1.5 py-0.5 rounded font-bold animate-pulse">عرض التفاصيل 📲</span>
+              </span>
               <div className="text-2xl font-black text-rose-400 mt-1">{countProductsByStatus("out_of_stock")}</div>
             </div>
-            <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+            <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-md shadow-rose-500/30 animate-pulse" />
           </div>
 
           <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-2xl flex items-center justify-between">
@@ -1083,6 +1103,29 @@ export default function App() {
           {/* Left Column: Monitored URLs list */}
           <div className="lg:col-span-2 space-y-4">
             
+            {/* Search Box Card */}
+            <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-3xl shadow-xl flex items-center gap-3">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  placeholder="البحث الفعلي المباشر... ابحث باسم الصنف، الرابط المصدري، أو الكلمات الدلالية"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl pr-10 pl-10 py-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors font-sans"
+                />
+                <Search className="absolute right-3.5 top-3.5 w-4 h-4 text-slate-500" />
+                {searchTerm && (
+                  <button 
+                    onClick={() => setSearchTerm("")}
+                    className="absolute left-3.5 top-3.5 text-slate-500 hover:text-white transition-colors"
+                    title="مسح البحث"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Filter buttons & global controls */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 p-4 rounded-2xl shadow-md">
               <div className="flex flex-wrap items-center gap-2">
@@ -1275,6 +1318,168 @@ export default function App() {
         </div>
 
       </div>
+
+      {/* Full screen immersive page/view for unavailable products */}
+      <AnimatePresence>
+        {isUnavailablePageOpen && (
+          <motion.div
+            initial={{ opacity: 0, x: typeof window !== "undefined" && window.innerWidth > 768 ? 200 : 0, y: typeof window !== "undefined" && window.innerWidth <= 768 ? 100 : 0 }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
+            exit={{ opacity: 0, x: typeof window !== "undefined" && window.innerWidth > 768 ? 200 : 0, y: typeof window !== "undefined" && window.innerWidth <= 768 ? 100 : 0 }}
+            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            className="fixed inset-0 z-50 bg-slate-950 text-slate-100 overflow-y-auto"
+            dir="rtl"
+          >
+            {/* Top ambient glow */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[300px] bg-rose-500/10 blur-[120px] rounded-full pointer-events-none" />
+
+            <div className="max-w-6xl mx-auto px-4 py-8 relative">
+              
+              {/* Navigation back and header */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-800">
+                <div className="flex flex-wrap items-center gap-4">
+                  <button
+                    onClick={() => setIsUnavailablePageOpen(false)}
+                    className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all border border-slate-850 flex items-center justify-center gap-2"
+                    title="العودة للرئيسية"
+                  >
+                    <ArrowRight className="w-5 h-5 text-amber-400" />
+                    <span className="text-xs font-bold pl-1 font-sans">العودة للوحة التحكم</span>
+                  </button>
+                  <div>
+                    <h1 className="text-xl md:text-2xl font-black text-rose-400 flex items-center gap-2">
+                      <span>الأصناف غير المتوفرة حالياً 🔴</span>
+                      <span className="text-xs font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/20 px-2.5 py-1 rounded-full">
+                        {products.filter(p => p.status === "out_of_stock").length} منتج
+                      </span>
+                    </h1>
+                    <p className="text-slate-400 text-xs md:text-sm mt-1">
+                      تفاصيل وروابط المنتجات التي تم رصد نفادها أو حذفها من المتجر الأصلي. يمكنك إدارتها وحذفها من هنا مباشرة.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Bulk Actions */}
+                <div className="flex items-center gap-3 shrink-0">
+                  {products.filter(p => p.status === "out_of_stock").length > 0 && (
+                    <button
+                      onClick={handleDeleteAllOutOfStockProducts}
+                      className="bg-rose-950/45 hover:bg-rose-900/60 text-rose-300 border border-rose-800/40 font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg shadow-rose-900/20 transition-all flex items-center gap-2"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                      <span className="font-sans">حذف كافة الأصناف غير المتوفرة ({products.filter(p => p.status === "out_of_stock").length})</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Unavailables List */}
+              <div className="mt-8">
+                {products.filter(p => p.status === "out_of_stock").length === 0 ? (
+                  <div className="text-center py-20 bg-slate-900/40 border border-slate-800/80 rounded-3xl p-8 max-w-lg mx-auto">
+                    <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4 animate-bounce" />
+                    <h2 className="text-lg font-bold text-white mb-2">ممتاز! لا توجد منتجات منتهية الكمية</h2>
+                    <p className="text-slate-400 text-sm leading-relaxed">
+                      كل المنتجات التي تراقبها متوفرة ونشطة في المواقع المصدرية حالياً. متجر أم روح خالي من المشاكل!
+                    </p>
+                    <button
+                      onClick={() => setIsUnavailablePageOpen(false)}
+                      className="mt-6 px-5 py-2.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-white text-xs font-semibold rounded-xl transition-all font-sans"
+                    >
+                      الرجاء العودة للوحة الرئيسية
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {products.filter(p => p.status === "out_of_stock").map((product, index) => {
+                      const isCurrentlyChecking = checkingItemId === product.id;
+                      
+                      return (
+                        <motion.div
+                          initial={{ opacity: 0, y: 15 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.05 }}
+                          key={`unavail-${product.id}`}
+                          className="bg-slate-900/60 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between gap-4 transition-all hover:border-rose-500/30 relative"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="space-y-1">
+                                <h3 className="font-bold text-white text-sm md:text-base">{product.productName}</h3>
+                                {product.customKeywords && (
+                                  <span className="inline-block text-[10px] bg-slate-950 text-amber-400 border border-slate-800 px-2 py-0.5 rounded-md font-medium">
+                                    تنبيه مخصص: {product.customKeywords}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20 shrink-0">
+                                غير متوفر 🔴
+                              </span>
+                            </div>
+
+                            <div className="mt-4 text-xs text-slate-400 space-y-2">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-slate-500 shrink-0">الموقع المصدري:</span>
+                                <a
+                                  href={product.sourceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-amber-400 hover:underline inline-flex items-center gap-1 truncate max-w-[280px] font-sans"
+                                >
+                                  <span className="truncate">{product.sourceUrl}</span>
+                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                </a>
+                              </div>
+                              {product.lastChecked && (
+                                <div>
+                                  <span className="text-slate-500">آخر فحص تلقائي:</span>{" "}
+                                  <span className="text-slate-300">
+                                    {new Date(product.lastChecked).toLocaleString("ar-EG")}
+                                  </span>
+                                </div>
+                              )}
+                              {product.createdAt && (
+                                <div>
+                                  <span className="text-slate-500">تاريخ الإضافة:</span>{" "}
+                                  <span className="text-slate-300">
+                                    {new Date(product.createdAt).toLocaleDateString("ar-EG")}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800/60 mt-2">
+                            <button
+                              onClick={() => checkSingleProduct(product.id)}
+                              disabled={isCurrentlyChecking}
+                              className="px-3 py-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-xs text-slate-300 hover:text-white transition-all border border-slate-800 flex items-center gap-1.5 disabled:opacity-45 font-sans"
+                              title="إعادة الفحص الآن"
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${isCurrentlyChecking ? "animate-spin text-amber-400" : ""}`} />
+                              <span>تحديث الحالة</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                handleDeleteProduct(product.id, product.productName);
+                              }}
+                              className="px-3 py-2 rounded-lg bg-rose-950/20 hover:bg-rose-950 text-xs text-rose-400 hover:text-white transition-all border border-rose-950/40 flex items-center gap-1.5 font-sans"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                              <span>حذف من المراقبة</span>
+                            </button>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Custom Confirmation Modal */}
       <AnimatePresence>
